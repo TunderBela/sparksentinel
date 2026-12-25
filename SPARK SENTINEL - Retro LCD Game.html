@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SPARK SENTINEL — Retro Handheld LCD Game</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Inter:wght@600;700;800&display=swap');
+
+    :root {
+      --shell-bg: #c9c3b8;
+      --shell-highlight: #dfd9ce;
+      --bezel-bg: #464441;
+      --bezel-trim: #2b2927;
+      --lcd-bg: #9ea792;
+      --lcd-bg-dark: #8b957e;
+      --lcd-on: #1a1f16;
+      --lcd-ghost: rgba(26, 31, 22, 0.11);
+      --btn-dark: #383633;
+      --btn-dark-top: #4f4c48;
+      --btn-action: #9e3a2f;
+      --btn-action-top: #bd4c3f;
+      --btn-red: #b92b27;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 12px;
+      width: 100%;
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 25%, #3d3b38 0%, #1e1d1b 100%);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+
+    /* Handheld Console Shell */
+    .console-shell {
+      position: relative;
+      width: 100%;
+      max-width: 780px;
+      height: calc(100vh - 24px);
+      min-height: 540px;
+      background: linear-gradient(160deg, var(--shell-highlight) 0%, var(--shell-bg) 55%, #b8b1a5 100%);
+      border-radius: 28px;
+      padding: 12px 16px 16px;
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.65),
+        inset 0 2px 3px rgba(255, 255, 255, 0.7),
+        inset 0 -4px 8px rgba(0, 0, 0, 0.18),
+        0 0 0 2px #8e877b;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Single-line top header */
+    .brand-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 4px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.22em;
+      color: #2f2c28;
+      text-transform: uppercase;
+      white-space: nowrap;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+    }
+
+    /* Top 4 compact controls (no descriptive labels underneath) */
+    .top-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr auto;
+      gap: 8px;
+      align-items: center;
+      padding: 6px 8px;
+      background: rgba(0, 0, 0, 0.06);
+      border-radius: 10px;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.16);
+      flex-shrink: 0;
+    }
+
+    .top-btn-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .top-btn {
+      width: 100%;
+      height: 28px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #5d5850 0%, #3b3833 100%);
+      color: #f4efe6;
+      font-family: 'Inter', sans-serif;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      box-shadow:
+        0 3px 0 #23201d,
+        0 4px 6px rgba(0, 0, 0, 0.24),
+        inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      transition: transform 0.06s ease, box-shadow 0.06s ease;
+    }
+
+    .top-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #23201d, 0 2px 3px rgba(0, 0, 0, 0.2);
+    }
+
+    .top-btn.active-mode {
+      background: linear-gradient(180deg, #756e62 0%, #4b463e 100%);
+      box-shadow: 0 3px 0 #262421, inset 0 0 0 1.5px #d7c79c;
+    }
+
+    /* Recessed red HARD RESET dot with 6s circular progress ring */
+    .hard-reset-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-left: 4px;
+    }
+
+    .hard-reset-ring {
+      position: relative;
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hard-reset-svg {
+      position: absolute;
+      inset: 0;
+      width: 28px;
+      height: 28px;
+      transform: rotate(-90deg);
+      pointer-events: none;
+    }
+
+    .hard-reset-btn {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: none;
+      background: radial-gradient(circle at 35% 35%, #e34a44, var(--btn-red) 70%, #6b1512 100%);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.08s ease;
+      position: relative;
+      z-index: 2;
+    }
+
+    .hard-reset-btn:active {
+      transform: scale(0.86);
+    }
+
+    /* Uniform thin screen bezel on all 4 sides (10px desktop, 8px mobile) */
+    .screen-bezel {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      background: linear-gradient(180deg, var(--bezel-bg) 0%, #343230 100%);
+      border-radius: 14px;
+      padding: 10px;
+      box-shadow:
+        inset 0 2px 6px rgba(0, 0, 0, 0.65),
+        0 1px 0 rgba(255, 255, 255, 0.55);
+      border: 2px solid var(--bezel-trim);
+    }
+
+    /* Maximized olive-grey monochrome LCD screen */
+    .lcd-screen {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      min-height: 260px;
+      background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 45%),
+        radial-gradient(circle at 50% 50%, var(--lcd-bg) 0%, var(--lcd-bg-dark) 100%);
+      border-radius: 8px;
+      border: 3px solid #232620;
+      box-shadow:
+        inset 0 3px 10px rgba(0, 0, 0, 0.28),
+        inset 0 0 18px rgba(45, 58, 38, 0.18);
+      overflow: hidden;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .lcd-screen::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.015) 0px,
+        rgba(0, 0, 0, 0.015) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      pointer-events: none;
+    }
+
+    .lcd-view {
+      width: 100%;
+      height: 100%;
+      display: none;
+      flex-direction: column;
+      position: relative;
+      z-index: 1;
+    }
+
+    .lcd-view.active {
+      display: flex;
+    }
+
+    /* --- START / CLOCK VIEW --- */
+    .clock-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      color: var(--lcd-on);
+      border-bottom: 1.5px solid rgba(26, 31, 22, 0.25);
+      padding-bottom: 6px;
+    }
+
+    .mode-pill {
+      padding: 1px 8px;
+      border: 1.5px solid var(--lcd-on);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      font-size: 11px;
+    }
+
+    .clock-display {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 0;
+    }
+
+    .lcd-clock-svg {
+      width: 100%;
+      max-width: 410px;
+      height: auto;
+    }
+
+    .clock-sublabel {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.2em;
+      color: var(--lcd-on);
+      opacity: 0.85;
+    }
+
+    .highscore-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      border-top: 1.5px solid rgba(26, 31, 22, 0.25);
+      padding-top: 8px;
+    }
+
+    .hs-box {
+      font-family: 'Share Tech Mono', monospace;
+      color: var(--lcd-on);
+    }
+
+    .hs-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(26, 31, 22, 0.25);
+    }
+
+    .hs-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      line-height: 1.32;
+      letter-spacing: 0.08em;
+    }
+
+    .hs-row.empty {
+      color: var(--lcd-ghost);
+    }
+
+    .press-start-hint {
+      text-align: center;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      color: var(--lcd-on);
+      margin-top: 6px;
+      animation: lcdBlink 1.2s steps(2, start) infinite;
+    }
+
+    .lcd-blink {
+      animation: lcdBlink 0.36s steps(2, start) infinite;
+    }
+
+    @keyframes lcdBlink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+
+    /* --- GAMEPLAY VIEW --- */
+    .game-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1.5px solid rgba(26, 31, 22, 0.25);
+      font-family: 'Share Tech Mono', monospace;
+      color: var(--lcd-on);
+      flex-shrink: 0;
+    }
+
+    .hud-score-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-mode {
+      font-size: 11px;
+      font-weight: 700;
+      border: 1.5px solid var(--lcd-on);
+      padding: 1px 6px;
+      line-height: 1.3;
+    }
+
+    .hud-streak {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      padding: 1px 5px;
+      border: 1px solid rgba(26, 31, 22, 0.35);
+      white-space: nowrap;
+    }
+
+    .hud-lives {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .life-icon {
+      width: 15px;
+      height: 15px;
+      color: var(--lcd-on);
+    }
+
+    .life-icon.lost {
+      color: var(--lcd-ghost);
+    }
+
+    .heat-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+    }
+
+    .heat-label {
+      font-size: 8px;
+      letter-spacing: 0.12em;
+      font-weight: 700;
+    }
+
+    .heat-bars {
+      display: flex;
+      gap: 2px;
+    }
+
+    .heat-seg {
+      width: 8px;
+      height: 8px;
+      background: var(--lcd-ghost);
+      border: 1px solid rgba(26, 31, 22, 0.22);
+    }
+
+    .heat-seg.on {
+      background: var(--lcd-on);
+    }
+
+    .game-stage {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+      padding-top: 4px;
+    }
+
+    .game-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .lcd-overlay-banner {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 6px;
+      background: rgba(158, 167, 146, 0.85);
+      font-family: 'Share Tech Mono', monospace;
+      color: var(--lcd-on);
+      z-index: 4;
+    }
+
+    .lcd-overlay-banner.active {
+      display: flex;
+    }
+
+    .banner-main {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      border: 2.5px solid var(--lcd-on);
+      padding: 6px 16px;
+      background: var(--lcd-bg);
+    }
+
+    .banner-sub {
+      font-size: 13px;
+      letter-spacing: 0.1em;
+    }
+
+    /* Bottom Control Panel: LEFT, ACTION, RIGHT + small START / PAUSE (no descriptions) */
+    .bottom-controls {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr 1fr;
+      grid-template-rows: auto auto;
+      gap: 12px;
+      padding: 4px 4px 0;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .ctrl-btn {
+      width: 100%;
+      height: 58px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(180deg, var(--btn-dark-top) 0%, var(--btn-dark) 100%);
+      color: #f4efe6;
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow:
+        0 6px 0 #1f1d1b,
+        0 10px 16px rgba(0, 0, 0, 0.35),
+        inset 0 1px 1px rgba(255, 255, 255, 0.22);
+      transition: transform 0.05s ease, box-shadow 0.05s ease;
+      touch-action: manipulation;
+    }
+
+    .ctrl-btn:active,
+    .ctrl-btn.pressed {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #1f1d1b, 0 4px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    .ctrl-btn.action-btn {
+      background: linear-gradient(180deg, var(--btn-action-top) 0%, var(--btn-action) 100%);
+      box-shadow:
+        0 6px 0 #5f1f18,
+        0 10px 16px rgba(0, 0, 0, 0.35),
+        inset 0 1px 1px rgba(255, 255, 255, 0.25);
+    }
+
+    .ctrl-btn.action-btn:active,
+    .ctrl-btn.action-btn.pressed {
+      box-shadow: 0 2px 0 #5f1f18, 0 4px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    .start-row {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin-top: 2px;
+    }
+
+    .start-btn {
+      width: 136px;
+      height: 32px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #5b564e 0%, #3d3934 100%);
+      color: #f4efe6;
+      font-family: 'Inter', sans-serif;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      cursor: pointer;
+      box-shadow:
+        0 3px 0 #23201d,
+        0 5px 8px rgba(0, 0, 0, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      transition: transform 0.05s ease, box-shadow 0.05s ease;
+    }
+
+    .start-btn:active,
+    .start-btn.pressed {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #23201d, 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    @media (max-width: 520px) {
+      body {
+        padding: 6px;
+      }
+      .console-shell {
+        height: calc(100vh - 12px);
+        min-height: 480px;
+        padding: 10px 10px 14px;
+        border-radius: 20px;
+      }
+      .screen-bezel {
+        padding: 8px;
+      }
+      .lcd-screen {
+        min-height: 240px;
+        padding: 8px 10px;
+      }
+      .hud-streak {
+        display: none;
+      }
+      .ctrl-btn {
+        height: 52px;
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="console-shell" aria-label="Spark Sentinel Handheld LCD Console">
+    <!-- Minimalist Single-line Console Header -->
+    <div class="brand-bar">
+      <div class="brand-title">SPARK SENTINEL</div>
+    </div>
+
+    <!-- Top 4 Compact Controls (no descriptive labels underneath) -->
+    <div class="top-controls" role="toolbar" aria-label="Console Mode Buttons">
+      <div class="top-btn-wrap">
+        <button id="btnGameA" class="top-btn active-mode" type="button" aria-label="Game A">GAME A</button>
+      </div>
+      <div class="top-btn-wrap">
+        <button id="btnGameB" class="top-btn" type="button" aria-label="Game B">GAME B</button>
+      </div>
+      <div class="top-btn-wrap">
+        <button id="btnReset" class="top-btn" type="button" aria-label="Reset">RESET</button>
+      </div>
+      <div class="hard-reset-wrap">
+        <div class="hard-reset-ring" title="Hold 6 seconds to clear high scores">
+          <svg class="hard-reset-svg" viewBox="0 0 28 28">
+            <circle cx="14" cy="14" r="11.5" fill="none" stroke="rgba(0,0,0,0.2)" stroke-width="2.5"></circle>
+            <circle id="hardResetArc" cx="14" cy="14" r="11.5" fill="none" stroke="#c92a2a" stroke-width="2.5" stroke-dasharray="72.26" stroke-dashoffset="72.26" stroke-linecap="round"></circle>
+          </svg>
+          <button id="btnHardReset" class="hard-reset-btn" type="button" aria-label="Hard Reset (Hold 6 seconds)"></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Uniform Thin Screen Bezel -->
+    <section class="screen-bezel" aria-label="LCD Display">
+      <div class="lcd-screen">
+        <!-- START / CLOCK VIEW -->
+        <div id="viewClock" class="lcd-view active">
+          <div class="clock-header">
+            <span>LOCAL TIME</span>
+            <span id="clockModeBadge" class="mode-pill">GAME A</span>
+          </div>
+
+          <div class="clock-display">
+            <svg id="clockSvg" class="lcd-clock-svg" viewBox="0 0 320 68" aria-label="Current Time"></svg>
+            <div class="clock-sublabel" id="clockDateLabel">QUARTZ READY</div>
+          </div>
+
+          <div class="highscore-grid">
+            <div class="hs-box">
+              <div class="hs-title"><span>GAME A</span><span>TOP 4</span></div>
+              <div id="hsListA"></div>
+            </div>
+            <div class="hs-box">
+              <div class="hs-title"><span>GAME B</span><span>TOP 4</span></div>
+              <div id="hsListB"></div>
+            </div>
+          </div>
+          <div class="press-start-hint">PRESS START TO PLAY</div>
+        </div>
+
+        <!-- GAMEPLAY VIEW -->
+        <div id="viewGame" class="lcd-view">
+          <div class="game-hud">
+            <div class="hud-score-wrap">
+              <span id="hudMode" class="hud-mode">A</span>
+              <svg id="scoreSvg" width="96" height="22" viewBox="0 0 110 26" aria-label="Score"></svg>
+              <span id="hudStreak" class="hud-streak">STR 00</span>
+            </div>
+            <div class="hud-lives" id="hudLives" aria-label="Lives"></div>
+            <div class="heat-wrap" aria-label="HEAT Energy Level">
+              <span class="heat-label">HEAT</span>
+              <div class="heat-bars" id="hudHeat">
+                <div class="heat-seg on"></div>
+                <div class="heat-seg on"></div>
+                <div class="heat-seg on"></div>
+                <div class="heat-seg on"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="game-stage">
+            <svg id="gameSvg" class="game-svg" viewBox="0 0 300 280" preserveAspectRatio="xMidYMid meet" aria-label="Game Field"></svg>
+            <div id="gameOverlay" class="lcd-overlay-banner">
+              <div id="bannerMain" class="banner-main">PAUSE</div>
+              <div id="bannerSub" class="banner-sub">PRESS START</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Controls: LEFT, ACTION, RIGHT + small START / PAUSE (no descriptions) -->
+    <section class="bottom-controls" aria-label="Gameplay Controls">
+      <button id="btnLeft" class="ctrl-btn" type="button" aria-label="Left">◀ LEFT</button>
+      <button id="btnAction" class="ctrl-btn action-btn" type="button" aria-label="Action">ACTION</button>
+      <button id="btnRight" class="ctrl-btn" type="button" aria-label="Right">RIGHT ▶</button>
+      <div class="start-row">
+        <button id="btnStart" class="start-btn" type="button" aria-label="Start or Pause">START / PAUSE</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // ============================================================
+      // 1. CONSTANTS & 7-SEGMENT MAP
+      // ============================================================
+      const STORAGE_KEY_A = 'spark_sentinel_hs_a_v2';
+      const STORAGE_KEY_B = 'spark_sentinel_hs_b_v2';
+      const MAX_HS = 4;
+      const HARD_RESET_MS = 6000;
+
+      const LANES = 3;             // 0 = left, 1 = middle, 2 = right
+      const NUM_ROWS = 14;         // 14 vertical falling rows
+      const MAX_LIVES = 3;         // 3 lightning bolt lives
+      const MAX_HEAT = 4;          // 4 HEAT energy segments
+      const STREAK_FOR_HEAT = 15;  // Every 15 consecutive good catches restores +1 HEAT
+      const FULL_HEAT_BONUS = 100; // Awarded instead when HEAT is already full
+
+      const BASE_TICK_MS = 550;
+      const SPEED_STEP_CATCHES = 20; // New level every 20 catches
+      const SPEED_STEP_MS = 25;
+      const MIN_TICK_MS = 250;
+      const LIFE_LOST_PAUSE_MS = 1000;
+
+      const PTS_SOLID = 10;
+      const PTS_HOLLOW = 20;
+      const PTS_STAR = 100;
+      const STREAK_PER_MULT = 12;  // x2 at 12, x3 at 24, x4 at 36, x5 at 48
+      const STAR_CHANCE = 0.05;
+      const STAR_MIN_CATCHES = 15;
+      const SHORT_CHANCE = 0.1;    // GAME B: X block
+      const SHORT_MIN_SCORE = 200;
+
+      const IMP_MIN_CATCHES = 12;  // GAME B: disturber stays away at first
+      const IMP_WARN_TICKS = 2;
+      const IMP_ACTIVE_TICKS = 10;
+
+      const LANE_X = [64, 150, 236];
+      const ROW_START_Y = 12;
+      const ROW_STEP_Y = 16.5;
+      const PLAYER_Y = 254;
+      const FLIP_ROW = 7;          // GAME B: shape flips when a block moves from row 6 -> 7
+      const FLIP_Y = ROW_START_Y + FLIP_ROW * ROW_STEP_Y - ROW_STEP_Y / 2;
+
+      const SEG_MAP = {
+        '0': [1, 1, 1, 1, 1, 1, 0],
+        '1': [0, 1, 1, 0, 0, 0, 0],
+        '2': [1, 1, 0, 1, 1, 0, 1],
+        '3': [1, 1, 1, 1, 0, 0, 1],
+        '4': [0, 1, 1, 0, 0, 1, 1],
+        '5': [1, 0, 1, 1, 0, 1, 1],
+        '6': [1, 0, 1, 1, 1, 1, 1],
+        '7': [1, 1, 1, 0, 0, 0, 0],
+        '8': [1, 1, 1, 1, 1, 1, 1],
+        '9': [1, 1, 1, 1, 0, 1, 1],
+        ' ': [0, 0, 0, 0, 0, 0, 0]
+      };
+
+      // ============================================================
+      // 2. AUDIO ENGINE (Piezo Buzzer via Web Audio API)
+      // ============================================================
+      let audioCtx = null;
+
+      function ensureAudio() {
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) audioCtx = new Ctx();
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+          }
+        } catch {
+          // Ignore audio initialization errors on restricted browsers
+        }
+      }
+
+      function playTone(freq, duration = 0.055, type = 'square', vol = 0.06, delay = 0) {
+        ensureAudio();
+        if (!audioCtx) return;
+        try {
+          const now = audioCtx.currentTime + delay;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.01);
+        } catch {
+          // Ignore playback errors
+        }
+      }
+
+      const SFX = {
+        move: () => playTone(660, 0.03, 'square', 0.04),
+        action: (solid) => playTone(solid ? 920 : 740, 0.04, 'square', 0.05),
+        warn: () => playTone(1180, 0.05, 'triangle', 0.05),
+        zap: () => {
+          playTone(1500, 0.03, 'sawtooth', 0.05, 0);
+          playTone(500, 0.05, 'sawtooth', 0.05, 0.03);
+        },
+        absorb: (streak) => {
+          const base = 860 + Math.min(streak, 10) * 35;
+          playTone(base, 0.045, 'square', 0.055, 0);
+          playTone(base * 1.25, 0.055, 'square', 0.045, 0.04);
+        },
+        heatRestore: () => {
+          playTone(784, 0.06, 'square', 0.06, 0);
+          playTone(988, 0.06, 'square', 0.06, 0.06);
+          playTone(1175, 0.08, 'square', 0.065, 0.12);
+          playTone(1568, 0.12, 'square', 0.065, 0.2);
+        },
+        heatDrop: () => {
+          playTone(280, 0.09, 'sawtooth', 0.07, 0);
+          playTone(200, 0.12, 'sawtooth', 0.07, 0.08);
+        },
+        lifeLost: () => {
+          playTone(220, 0.15, 'sawtooth', 0.09, 0);
+          playTone(165, 0.18, 'sawtooth', 0.09, 0.14);
+          playTone(110, 0.22, 'sawtooth', 0.09, 0.3);
+        },
+        pause: () => playTone(520, 0.07, 'square', 0.05),
+        start: () => {
+          playTone(587, 0.05, 'square', 0.06, 0);
+          playTone(784, 0.05, 'square', 0.06, 0.06);
+          playTone(1046, 0.09, 'square', 0.06, 0.12);
+        },
+        gameOver: () => {
+          playTone(392, 0.14, 'sawtooth', 0.08, 0);
+          playTone(330, 0.14, 'sawtooth', 0.08, 0.15);
+          playTone(262, 0.18, 'sawtooth', 0.08, 0.3);
+          playTone(196, 0.32, 'sawtooth', 0.08, 0.48);
+        },
+        reset: () => {
+          playTone(1046, 0.05, 'square', 0.05, 0);
+          playTone(523, 0.08, 'square', 0.05, 0.06);
+        },
+        hardResetTick: (sec) => playTone(400 + sec * 90, 0.04, 'square', 0.04),
+        hardReset: () => {
+          for (let i = 0; i < 3; i++) {
+            playTone(1400 - i * 250, 0.08, 'sawtooth', 0.08, i * 0.09);
+          }
+        }
+      };
+
+      // ============================================================
+      // 3. STATE MANAGEMENT
+      // ============================================================
+      const state = {
+        screen: 'CLOCK', // 'CLOCK' | 'PLAYING' | 'PAUSED' | 'GAMEOVER'
+        mode: 'A',       // 'A' | 'B'
+        score: 0,
+        lives: MAX_LIVES,
+        heat: MAX_HEAT,
+        streak: 0,
+        totalCatches: 0, // Used for speed scaling every 100 catches
+        spawnCooldown: 0, // Empty rows remaining before next block spawns
+        playerLane: 1,
+        playerSolid: true,
+        imp: { phase: 'AWAY', lane: -1, ticks: 4 }, // GAME B disturber: AWAY | WARN | ACTIVE
+        zapFlash: false,
+        extraDelay: 0,
+        lastShort: false,
+        packets: [],     // { lane, row, solid, type: 'N' | 'X' | 'S' }
+        missFlash: 0,
+        absorbFlash: 0,
+        bonusFlash: 0
+      };
+
+      let gameTimer = null;
+      let nextTickAt = 0;
+      let pausedRemaining = 0;
+      let gameOverTimeout = null;
+      let hardResetStart = null;
+      let hardResetRaf = null;
+      let hardResetLastSec = 0;
+
+      // ============================================================
+      // 4. HIGH SCORE HELPERS (localStorage)
+      // ============================================================
+      function loadScores(mode) {
+        try {
+          const raw = localStorage.getItem(mode === 'A' ? STORAGE_KEY_A : STORAGE_KEY_B);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed)
+            ? parsed.filter((n) => typeof n === 'number' && Number.isFinite(n) && n >= 0).slice(0, MAX_HS)
+            : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveScore(mode, score) {
+        if (score <= 0) return;
+        const key = mode === 'A' ? STORAGE_KEY_A : STORAGE_KEY_B;
+        const list = loadScores(mode);
+        list.push(score);
+        list.sort((a, b) => b - a);
+        try {
+          localStorage.setItem(key, JSON.stringify(list.slice(0, MAX_HS)));
+        } catch {
+          // Ignore storage errors
+        }
+      }
+
+      function clearAllScores() {
+        try {
+          localStorage.removeItem(STORAGE_KEY_A);
+          localStorage.removeItem(STORAGE_KEY_B);
+        } catch {
+          // Ignore storage errors
+        }
+      }
+
+      function renderHighScores() {
+        ['A', 'B'].forEach((m) => {
+          const el = document.getElementById(m === 'A' ? 'hsListA' : 'hsListB');
+          if (!el) return;
+          const scores = loadScores(m);
+          let html = '';
+          for (let i = 0; i < MAX_HS; i++) {
+            const val = scores[i];
+            if (typeof val === 'number') {
+              html += `<div class="hs-row"><span>${i + 1}.</span><span>${String(val).padStart(5, '0')}</span></div>`;
+            } else {
+              html += `<div class="hs-row empty"><span>${i + 1}.</span><span>-----</span></div>`;
+            }
+          }
+          el.innerHTML = html;
+        });
+      }
+
+      // ============================================================
+      // 5. 7-SEGMENT SVG RENDERERS (Live Clock & Score)
+      // ============================================================
+      function draw7SegDigit(char, x, y, w, h, t) {
+        const mask = SEG_MAP[char] || SEG_MAP[' '];
+        const hw = w - t;
+        const hh = h / 2 - t;
+        const on = 'var(--lcd-on)';
+        const off = 'var(--lcd-ghost)';
+        return (
+          `<rect x="${x + t}" y="${y}" width="${hw - t}" height="${t}" rx="1" fill="${mask[0] ? on : off}"/>` +
+          `<rect x="${x + w - t}" y="${y + t}" width="${t}" height="${hh}" rx="1" fill="${mask[1] ? on : off}"/>` +
+          `<rect x="${x + w - t}" y="${y + h / 2 + t / 2}" width="${t}" height="${hh}" rx="1" fill="${mask[2] ? on : off}"/>` +
+          `<rect x="${x + t}" y="${y + h - t}" width="${hw - t}" height="${t}" rx="1" fill="${mask[3] ? on : off}"/>` +
+          `<rect x="${x}" y="${y + h / 2 + t / 2}" width="${t}" height="${hh}" rx="1" fill="${mask[4] ? on : off}"/>` +
+          `<rect x="${x}" y="${y + t}" width="${t}" height="${hh}" rx="1" fill="${mask[5] ? on : off}"/>` +
+          `<rect x="${x + t}" y="${y + h / 2 - t / 2}" width="${hw - t}" height="${t}" rx="1" fill="${mask[6] ? on : off}"/>`
+        );
+      }
+
+      function renderClock() {
+        const clockSvg = document.getElementById('clockSvg');
+        const badge = document.getElementById('clockModeBadge');
+        if (!clockSvg) return;
+
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        const ss = String(now.getSeconds()).padStart(2, '0');
+        const colonColor = now.getSeconds() % 2 === 0 ? 'var(--lcd-on)' : 'var(--lcd-ghost)';
+
+        let svg = '';
+        const y = 8, h = 52, w = 34, t = 5.5, gap = 7;
+        let x = 14;
+        svg += draw7SegDigit(hh[0], x, y, w, h, t); x += w + gap;
+        svg += draw7SegDigit(hh[1], x, y, w, h, t); x += w + 10;
+        svg += `<rect x="${x}" y="${y + 13}" width="6" height="6" rx="1" fill="${colonColor}"/>`;
+        svg += `<rect x="${x}" y="${y + 33}" width="6" height="6" rx="1" fill="${colonColor}"/>`;
+        x += 15;
+        svg += draw7SegDigit(mm[0], x, y, w, h, t); x += w + gap;
+        svg += draw7SegDigit(mm[1], x, y, w, h, t); x += w + 10;
+        svg += `<rect x="${x}" y="${y + 13}" width="6" height="6" rx="1" fill="${colonColor}"/>`;
+        svg += `<rect x="${x}" y="${y + 33}" width="6" height="6" rx="1" fill="${colonColor}"/>`;
+        x += 15;
+        svg += draw7SegDigit(ss[0], x, y, w, h, t); x += w + gap;
+        svg += draw7SegDigit(ss[1], x, y, w, h, t);
+
+        clockSvg.innerHTML = svg;
+        if (badge) badge.textContent = `GAME ${state.mode}`;
+      }
+
+      function renderScore() {
+        const scoreSvg = document.getElementById('scoreSvg');
+        if (!scoreSvg) return;
+        const str = String(Math.min(state.score, 99999)).padStart(5, '0');
+        let svg = '';
+        let x = 2;
+        for (let i = 0; i < 5; i++) {
+          svg += draw7SegDigit(str[i], x, 2, 16, 22, 3);
+          x += 21;
+        }
+        scoreSvg.innerHTML = svg;
+      }
+
+      // ============================================================
+      // 6. GAMEPLAY LCD RENDERER (14 ROWS x 3 LANES)
+      // ============================================================
+      function rowToY(row) {
+        return ROW_START_Y + row * ROW_STEP_Y;
+      }
+
+      function renderPacketShape(cx, cy, solid, type) {
+        if (type === 'X') {
+          return `<path d="M ${cx - 8} ${cy - 7} L ${cx + 8} ${cy + 7} M ${cx + 8} ${cy - 7} L ${cx - 8} ${cy + 7}" stroke="var(--lcd-on)" stroke-width="4.5" fill="none"/>`;
+        }
+        if (type === 'S') {
+          return `<polygon points="${cx},${cy - 9} ${cx + 3},${cy - 3} ${cx + 11},${cy} ${cx + 3},${cy + 3} ${cx},${cy + 9} ${cx - 3},${cy + 3} ${cx - 11},${cy} ${cx - 3},${cy - 3}" fill="var(--lcd-on)"/>`;
+        }
+        if (solid) {
+          return (
+            `<rect x="${cx - 10}" y="${cy - 5.5}" width="20" height="11" rx="2" fill="var(--lcd-on)"/>` +
+            `<rect x="${cx - 4}" y="${cy - 2}" width="8" height="4" rx="0.5" fill="var(--lcd-bg)"/>`
+          );
+        }
+        return `<polygon points="${cx},${cy - 6.5} ${cx + 11},${cy} ${cx},${cy + 6.5} ${cx - 11},${cy}" fill="none" stroke="var(--lcd-on)" stroke-width="2.4"/>`;
+      }
+
+      // Disturber figure, drawn to the right of its lane
+      function renderImp(lane, color) {
+        const x = LANE_X[lane] + 30;
+        const y = FLIP_Y;
+        return (
+          `<path d="M ${x - 6} ${y - 7} L ${x - 10} ${y - 15} M ${x + 6} ${y - 7} L ${x + 10} ${y - 15}" stroke="${color}" stroke-width="2" fill="none"/>` +
+          `<circle cx="${x}" cy="${y}" r="9" fill="${color}"/>` +
+          `<circle cx="${x - 3.5}" cy="${y - 2}" r="2" fill="var(--lcd-bg)"/>` +
+          `<circle cx="${x + 3.5}" cy="${y - 2}" r="2" fill="var(--lcd-bg)"/>` +
+          `<path d="M ${x - 4} ${y + 4} L ${x} ${y + 2} L ${x + 4} ${y + 4}" stroke="var(--lcd-bg)" stroke-width="1.5" fill="none"/>`
+        );
+      }
+
+      function renderGame() {
+        document.getElementById('hudMode').textContent = state.mode;
+        renderScore();
+        document.getElementById('hudStreak').textContent = `STR ${String(state.streak).padStart(2, '0')}`;
+
+        // Lives (3 lightning bolts)
+        let livesHtml = '';
+        for (let i = 0; i < MAX_LIVES; i++) {
+          const lost = i >= state.lives;
+          livesHtml += `<svg class="life-icon ${lost ? 'lost' : ''}" viewBox="0 0 16 16" fill="currentColor"><polygon points="9,1 2,9 7,9 6,15 14,7 9,7"/></svg>`;
+        }
+        document.getElementById('hudLives').innerHTML = livesHtml;
+
+        // HEAT Energy Bar (6 squares)
+        const heatSegs = document.getElementById('hudHeat').children;
+        for (let i = 0; i < heatSegs.length; i++) {
+          heatSegs[i].classList.toggle('on', i < state.heat);
+        }
+
+        // Playfield SVG (300 x 280)
+        let svg = '';
+
+        // Lane guide rails
+        for (let l = 0; l < LANES; l++) {
+          const lx = LANE_X[l];
+          svg += `<line x1="${lx}" y1="4" x2="${lx}" y2="${PLAYER_Y - 18}" stroke="rgba(26,31,22,0.14)" stroke-width="1.5" stroke-dasharray="3 4"/>`;
+        }
+
+        // Disturber (GAME B only): ghost figures plus the live one
+        if (state.mode === 'B') {
+          const imp = state.imp;
+          for (let l = 0; l < LANES; l++) {
+            if (imp.phase === 'AWAY' || imp.lane !== l) svg += renderImp(l, 'var(--lcd-ghost)');
+          }
+          if (imp.phase !== 'AWAY') {
+            const blink = imp.phase === 'WARN' ? 'lcd-blink' : '';
+            const lx = LANE_X[imp.lane];
+            svg += `<g class="${blink}">${renderImp(imp.lane, 'var(--lcd-on)')}`;
+            svg += `<path d="M ${lx + 20} ${FLIP_Y} L ${lx + 10} ${FLIP_Y - 4} L ${lx} ${FLIP_Y + 3} L ${lx - 10} ${FLIP_Y - 4} L ${lx - 19} ${FLIP_Y}" stroke="var(--lcd-on)" stroke-width="${state.zapFlash ? 4 : 1.8}" fill="none"/></g>`;
+          }
+        }
+
+        // Ghost LCD slots across all 14 rows x 3 lanes
+        for (let r = 0; r < NUM_ROWS; r++) {
+          const ry = rowToY(r);
+          for (let l = 0; l < LANES; l++) {
+            const occupied = state.packets.some((p) => p.lane === l && p.row === r);
+            if (!occupied) {
+              svg += `<rect x="${LANE_X[l] - 8}" y="${ry - 4}" width="16" height="8" rx="1.5" fill="var(--lcd-ghost)"/>`;
+            }
+          }
+        }
+
+        // Active falling energy blocks
+        for (const p of state.packets) {
+          if (p.row >= 0 && p.row < NUM_ROWS) {
+            svg += renderPacketShape(LANE_X[p.lane], rowToY(p.row), p.solid, p.type);
+          }
+        }
+
+        // Player Spark Sentinel drone
+        for (let l = 0; l < LANES; l++) {
+          const isPlayer = l === state.playerLane;
+          const px = LANE_X[l];
+          const py = PLAYER_Y;
+          const color = isPlayer ? 'var(--lcd-on)' : 'var(--lcd-ghost)';
+          if (isPlayer) {
+            svg += `<path d="M ${px - 22} ${py + 8} L ${px - 16} ${py - 4} L ${px + 16} ${py - 4} L ${px + 22} ${py + 8} Z" fill="${color}"/>`;
+            if (state.playerSolid) {
+              svg += `<rect x="${px - 9}" y="${py - 15}" width="18" height="11" rx="2" fill="${color}"/>`;
+            } else {
+              svg += `<polygon points="${px},${py - 17} ${px + 10},${py - 10} ${px},${py - 3} ${px - 10},${py - 10}" fill="var(--lcd-bg)" stroke="${color}" stroke-width="2.6"/>`;
+            }
+            if (state.absorbFlash > 0) {
+              svg += `<circle cx="${px}" cy="${py - 8}" r="22" fill="none" stroke="var(--lcd-on)" stroke-width="2.2" stroke-dasharray="5 3"/>`;
+            }
+            if (state.missFlash > 0) {
+              svg += `<line x1="${px - 20}" y1="${py - 18}" x2="${px + 20}" y2="${py + 12}" stroke="var(--lcd-on)" stroke-width="3"/>`;
+              svg += `<line x1="${px + 20}" y1="${py - 18}" x2="${px - 20}" y2="${py + 12}" stroke="var(--lcd-on)" stroke-width="3"/>`;
+            }
+          } else {
+            svg += `<path d="M ${px - 20} ${py + 8} L ${px - 15} ${py - 3} L ${px + 15} ${py - 3} L ${px + 20} ${py + 8} Z" fill="${color}"/>`;
+          }
+        }
+
+        // Bottom polarity & streak bonus indicators
+        svg += `<text x="6" y="276" font-family="Share Tech Mono, monospace" font-size="10" fill="var(--lcd-on)">${state.playerSolid ? '■ SOLID' : '◇ HOLLOW'}</text>`;
+        svg += `<text x="150" y="276" text-anchor="middle" font-family="Share Tech Mono, monospace" font-size="10" fill="var(--lcd-on)">LV ${getLevel() + 1}  ×${getMultiplier()}</text>`;
+        if (state.bonusFlash > 0) {
+          svg += `<text x="294" y="276" text-anchor="end" font-family="Share Tech Mono, monospace" font-size="10" font-weight="700" fill="var(--lcd-on)">${state.bonusText}</text>`;
+        } else if (state.streak > 0) {
+          svg += `<text x="294" y="276" text-anchor="end" font-family="Share Tech Mono, monospace" font-size="10" fill="var(--lcd-on)">${state.streak % STREAK_FOR_HEAT}/${STREAK_FOR_HEAT}</text>`;
+        }
+
+        document.getElementById('gameSvg').innerHTML = svg;
+
+        // Overlay banner for PAUSE / GAME OVER
+        const overlay = document.getElementById('gameOverlay');
+        if (state.screen === 'PAUSED') {
+          overlay.classList.add('active');
+          document.getElementById('bannerMain').textContent = 'PAUSE';
+          document.getElementById('bannerSub').textContent = 'PRESS START';
+        } else if (state.screen === 'GAMEOVER') {
+          overlay.classList.add('active');
+          document.getElementById('bannerMain').textContent = 'GAME OVER';
+          document.getElementById('bannerSub').textContent = `SCORE ${String(state.score).padStart(5, '0')}`;
+        } else {
+          overlay.classList.remove('active');
+        }
+      }
+
+      // ============================================================
+      // 7. GAME LOOP, SPEED & HEAT/LIFE LOGIC
+      // ============================================================
+      function getLevel() {
+        return Math.floor(state.totalCatches / SPEED_STEP_CATCHES);
+      }
+
+      function getMultiplier() {
+        return 1 + Math.min(4, Math.floor(state.streak / STREAK_PER_MULT));
+      }
+
+      function getTickInterval() {
+        return Math.max(MIN_TICK_MS, BASE_TICK_MS - getLevel() * SPEED_STEP_MS);
+      }
+
+      // Empty rows after a spawn: 2-6 at the start, tightening to 1-3
+      function nextSpawnGap() {
+        const level = getLevel();
+        const min = level >= 3 ? 1 : 2;
+        const max = Math.max(3, 6 - Math.floor(level / 2));
+        return min + Math.floor(Math.random() * (max - min + 1));
+      }
+
+      function scheduleNextTick(delay = getTickInterval() + state.extraDelay) {
+        clearTimeout(gameTimer);
+        if (state.screen !== 'PLAYING') return;
+        state.extraDelay = 0;
+        nextTickAt = performance.now() + delay;
+        gameTimer = setTimeout(() => {
+          gameStep();
+          scheduleNextTick();
+        }, delay);
+      }
+
+      function resetImp() {
+        state.imp = { phase: 'AWAY', lane: -1, ticks: 4 };
+      }
+
+      function updateImp() {
+        if (state.mode !== 'B' || state.totalCatches < IMP_MIN_CATCHES) return;
+        const imp = state.imp;
+        if (--imp.ticks > 0) return;
+        if (imp.phase === 'AWAY') {
+          // Never the same lane twice in a row
+          let lane = Math.floor(Math.random() * LANES);
+          if (lane === imp.last) lane = (lane + 1 + Math.floor(Math.random() * 2)) % LANES;
+          state.imp = { phase: 'WARN', lane, last: lane, ticks: IMP_WARN_TICKS };
+          SFX.warn();
+        } else if (imp.phase === 'WARN') {
+          imp.phase = 'ACTIVE';
+          imp.ticks = IMP_ACTIVE_TICKS;
+        } else {
+          state.imp = { phase: 'AWAY', lane: -1, last: imp.last, ticks: 4 + Math.floor(Math.random() * 5) };
+        }
+      }
+
+      // Returns true when a life was lost and the game goes on
+      function applyMistake() {
+        state.streak = 0;
+        state.heat = Math.max(0, state.heat - 1);
+        state.missFlash = 1;
+
+        if (state.heat > 0) {
+          SFX.heatDrop();
+          return false;
+        }
+        state.lives--;
+        if (state.lives <= 0) {
+          SFX.gameOver();
+          endGame();
+          return false;
+        }
+        state.heat = MAX_HEAT;
+        SFX.lifeLost();
+        return true;
+      }
+
+      function showBonus(text) {
+        state.bonusText = text;
+        state.bonusFlash = 3;
+      }
+
+      function goodCatch(p) {
+        if (p.type === 'S') {
+          state.score += PTS_STAR * getMultiplier();
+          showBonus('STAR!');
+          SFX.heatRestore();
+          return;
+        }
+        state.streak++;
+        state.totalCatches++;
+        state.score += (p.solid ? PTS_SOLID : PTS_HOLLOW) * getMultiplier();
+        state.absorbFlash = 1;
+
+        if (state.streak % STREAK_FOR_HEAT !== 0) {
+          SFX.absorb(state.streak);
+          return;
+        }
+        if (state.heat < MAX_HEAT) {
+          state.heat++;
+          showBonus('+1 HEAT!');
+        } else {
+          state.score += FULL_HEAT_BONUS;
+          showBonus(`+${FULL_HEAT_BONUS}!`);
+        }
+        SFX.heatRestore();
+      }
+
+      function endGame() {
+        clearTimeout(gameTimer);
+        state.screen = 'GAMEOVER';
+        saveScore(state.mode, state.score);
+        renderGame();
+
+        clearTimeout(gameOverTimeout);
+        gameOverTimeout = setTimeout(() => {
+          showClockScreen();
+        }, 2600);
+      }
+
+      function gameStep() {
+        if (state.screen !== 'PLAYING') return;
+        state.missFlash = 0;
+        state.absorbFlash = 0;
+        state.zapFlash = false;
+        if (state.bonusFlash > 0) state.bonusFlash--;
+
+        updateImp();
+
+        const remaining = [];
+        let lifeLost = false;
+        for (const p of state.packets) {
+          const next = { ...p, row: p.row + (p.type === 'S' ? 2 : 1) };
+
+          // Disturber flips the shape of normal blocks (GAME B only)
+          if (state.mode === 'B' && state.imp.phase === 'ACTIVE' && p.type === 'N' &&
+              p.lane === state.imp.lane && p.row === FLIP_ROW - 1) {
+            next.solid = !p.solid;
+            state.zapFlash = true;
+            SFX.zap();
+          }
+
+          if (next.row < NUM_ROWS) {
+            remaining.push(next);
+            continue;
+          }
+
+          const caught = p.lane === state.playerLane;
+          if (p.type === 'X') {
+            if (caught) lifeLost = applyMistake();
+          } else if (p.type === 'S') {
+            if (caught) goodCatch(p);
+          } else if (caught && p.solid === state.playerSolid) {
+            goodCatch(p);
+          } else if (caught || p.solid) {
+            lifeLost = applyMistake();
+          } else {
+            state.streak = 0; // Skipped hollow block: no HEAT penalty
+          }
+          if (state.screen !== 'PLAYING') return;
+          if (lifeLost) break;
+        }
+
+        if (lifeLost) {
+          // Clear the field and give the player a breather
+          state.packets = [];
+          state.spawnCooldown = 0;
+          state.extraDelay = LIFE_LOST_PAUSE_MS;
+          resetImp();
+          renderGame();
+          return;
+        }
+        state.packets = remaining;
+
+        if (state.spawnCooldown > 0) {
+          state.spawnCooldown--;
+        } else {
+          const lane = Math.floor(Math.random() * LANES);
+          const solid = Math.random() < 0.58;
+          let type = 'N';
+          if (state.mode === 'B' && state.score >= SHORT_MIN_SCORE && !state.lastShort && Math.random() < SHORT_CHANCE) {
+            type = 'X';
+          } else if (state.totalCatches >= STAR_MIN_CATCHES && Math.random() < STAR_CHANCE) {
+            type = 'S';
+          }
+          state.lastShort = type === 'X';
+          state.packets.push({ lane, row: 0, solid, type });
+          state.spawnCooldown = nextSpawnGap();
+        }
+
+        renderGame();
+      }
+
+      // ============================================================
+      // 8. SCREEN & CONTROL HANDLERS
+      // ============================================================
+      function updateModeButtons() {
+        document.getElementById('btnGameA').classList.toggle('active-mode', state.mode === 'A');
+        document.getElementById('btnGameB').classList.toggle('active-mode', state.mode === 'B');
+      }
+
+      // Keep the score when a running game is abandoned
+      function saveRunningScore() {
+        if (state.screen === 'PLAYING' || state.screen === 'PAUSED') {
+          saveScore(state.mode, state.score);
+        }
+      }
+
+      function showClockScreen() {
+        saveRunningScore();
+        clearTimeout(gameTimer);
+        clearTimeout(gameOverTimeout);
+        state.screen = 'CLOCK';
+        document.getElementById('viewClock').classList.add('active');
+        document.getElementById('viewGame').classList.remove('active');
+        updateModeButtons();
+        renderClock();
+        renderHighScores();
+      }
+
+      function startGame(mode = state.mode) {
+        clearTimeout(gameTimer);
+        clearTimeout(gameOverTimeout);
+        saveRunningScore();
+        state.mode = mode === 'B' ? 'B' : 'A';
+        state.screen = 'PLAYING';
+        state.score = 0;
+        state.lives = MAX_LIVES;
+        state.heat = MAX_HEAT;
+        state.streak = 0;
+        state.totalCatches = 0;
+        state.spawnCooldown = 0;
+        state.playerLane = 1;
+        state.playerSolid = true;
+        resetImp();
+        state.zapFlash = false;
+        state.extraDelay = 0;
+        state.lastShort = false;
+        state.packets = [];
+        state.missFlash = 0;
+        state.absorbFlash = 0;
+        state.bonusFlash = 0;
+
+        updateModeButtons();
+        document.getElementById('viewClock').classList.remove('active');
+        document.getElementById('viewGame').classList.add('active');
+        SFX.start();
+        renderGame();
+        scheduleNextTick();
+      }
+
+      function handleLeft() {
+        if (state.screen !== 'PLAYING') return;
+        if (state.playerLane > 0) {
+          state.playerLane--;
+          SFX.move();
+          renderGame();
+        }
+      }
+
+      function handleRight() {
+        if (state.screen !== 'PLAYING') return;
+        if (state.playerLane < LANES - 1) {
+          state.playerLane++;
+          SFX.move();
+          renderGame();
+        }
+      }
+
+      function handleAction() {
+        if (state.screen !== 'PLAYING') return;
+        state.playerSolid = !state.playerSolid;
+        SFX.action(state.playerSolid);
+        renderGame();
+      }
+
+      function handleStartPause() {
+        ensureAudio();
+        if (state.screen === 'CLOCK' || state.screen === 'GAMEOVER') {
+          startGame(state.mode);
+        } else if (state.screen === 'PLAYING') {
+          clearTimeout(gameTimer);
+          // Remember the time left, so pausing cannot freeze the blocks
+          pausedRemaining = Math.max(0, nextTickAt - performance.now());
+          state.screen = 'PAUSED';
+          SFX.pause();
+          renderGame();
+        } else if (state.screen === 'PAUSED') {
+          state.screen = 'PLAYING';
+          SFX.pause();
+          renderGame();
+          scheduleNextTick(pausedRemaining);
+        }
+      }
+
+      // Hard Reset (6-second hold)
+      const HARD_RESET_CIRCUMFERENCE = 2 * Math.PI * 11.5;
+      const hardResetArc = document.getElementById('hardResetArc');
+
+      function startHardResetHold(e) {
+        if (e) e.preventDefault();
+        ensureAudio();
+        if (hardResetStart !== null) return;
+        hardResetStart = performance.now();
+        hardResetLastSec = 0;
+
+        const step = (now) => {
+          if (hardResetStart === null) return;
+          const elapsed = now - hardResetStart;
+          const sec = Math.floor(elapsed / 1000);
+          if (sec > hardResetLastSec && sec < 6) {
+            hardResetLastSec = sec;
+            SFX.hardResetTick(sec);
+          }
+          const pct = Math.min(1, elapsed / HARD_RESET_MS);
+          hardResetArc.style.strokeDashoffset = String(HARD_RESET_CIRCUMFERENCE * (1 - pct));
+
+          if (pct >= 1) {
+            cancelHardResetHold();
+            showClockScreen();
+            clearAllScores();
+            renderHighScores();
+            SFX.hardReset();
+            const label = document.getElementById('clockDateLabel');
+            if (label) {
+              label.textContent = 'SCORES CLEARED';
+              setTimeout(() => { label.textContent = 'QUARTZ READY'; }, 2000);
+            }
+            return;
+          }
+          hardResetRaf = requestAnimationFrame(step);
+        };
+        hardResetRaf = requestAnimationFrame(step);
+      }
+
+      function cancelHardResetHold() {
+        hardResetStart = null;
+        hardResetLastSec = 0;
+        if (hardResetRaf) {
+          cancelAnimationFrame(hardResetRaf);
+          hardResetRaf = null;
+        }
+        hardResetArc.style.strokeDashoffset = String(HARD_RESET_CIRCUMFERENCE);
+      }
+
+      // ============================================================
+      // 9. EVENT LISTENERS
+      // ============================================================
+      document.getElementById('btnGameA').addEventListener('click', () => {
+        if (state.screen === 'CLOCK') {
+          state.mode = 'A';
+          updateModeButtons();
+          renderClock();
+          SFX.move();
+        } else {
+          startGame('A');
+        }
+      });
+
+      document.getElementById('btnGameB').addEventListener('click', () => {
+        if (state.screen === 'CLOCK') {
+          state.mode = 'B';
+          updateModeButtons();
+          renderClock();
+          SFX.move();
+        } else {
+          startGame('B');
+        }
+      });
+
+      document.getElementById('btnReset').addEventListener('click', () => {
+        SFX.reset();
+        showClockScreen();
+      });
+
+      const btnHard = document.getElementById('btnHardReset');
+      btnHard.addEventListener('mousedown', startHardResetHold);
+      btnHard.addEventListener('touchstart', startHardResetHold, { passive: false });
+      ['mouseup', 'mouseleave', 'touchend', 'touchcancel'].forEach((ev) => {
+        btnHard.addEventListener(ev, cancelHardResetHold);
+      });
+
+      document.getElementById('btnLeft').addEventListener('click', handleLeft);
+      document.getElementById('btnRight').addEventListener('click', handleRight);
+      document.getElementById('btnAction').addEventListener('click', handleAction);
+      document.getElementById('btnStart').addEventListener('click', handleStartPause);
+
+      function flashBtn(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.add('pressed');
+        setTimeout(() => el.classList.remove('pressed'), 90);
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if (e.repeat) return;
+        const k = e.key.toLowerCase();
+        if (k === 'arrowleft' || k === 'a') {
+          e.preventDefault();
+          flashBtn('btnLeft');
+          handleLeft();
+        } else if (k === 'arrowright' || k === 'd') {
+          e.preventDefault();
+          flashBtn('btnRight');
+          handleRight();
+        } else if (k === ' ' || k === 'arrowup' || k === 'w' || k === 'z') {
+          e.preventDefault();
+          flashBtn('btnAction');
+          handleAction();
+        } else if (k === 'enter' || k === 'p' || k === 'escape') {
+          e.preventDefault();
+          flashBtn('btnStart');
+          handleStartPause();
+        }
+      });
+
+      // ============================================================
+      // 10. INITIALIZE CLOCK & SCREEN
+      // ============================================================
+      showClockScreen();
+      setInterval(() => {
+        if (state.screen === 'CLOCK') {
+          renderClock();
+        }
+      }, 1000);
+    });
+  </script>
+</body>
+</html>
